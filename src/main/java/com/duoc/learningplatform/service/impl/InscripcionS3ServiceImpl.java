@@ -135,6 +135,7 @@ public class InscripcionS3ServiceImpl implements InscripcionS3Service {
         byte[] resumen = generarResumen(inscripcionId);
         String key = generarKey(inscripcionId);
 
+        //Petición de subida
         s3Client.putObject(
                 PutObjectRequest.builder()
                         .bucket(bucket)     // Bucket destino: "mslpbucket"
