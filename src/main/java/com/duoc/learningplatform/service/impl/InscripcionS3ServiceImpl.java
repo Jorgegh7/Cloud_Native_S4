@@ -3,6 +3,7 @@ package com.duoc.learningplatform.service.impl;
 import com.duoc.learningplatform.model.Curso;
 import com.duoc.learningplatform.model.Inscripcion;
 import com.duoc.learningplatform.repository.InscripcionRepository;
+import com.duoc.learningplatform.service.ProductorService;
 import com.duoc.learningplatform.service.contrato.InscripcionS3Service;
 import com.duoc.learningplatform.service.contrato.InscripcionService;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +51,8 @@ public class InscripcionS3ServiceImpl implements InscripcionS3Service {
     // Se usa en modificarResumen() para actualizar la inscripción en la BD
     // antes de regenerar el resumen
     private final InscripcionService inscripcionService;
+
+    private final ProductorService productorService;
 
     // @Value inyecta el valor de la propiedad "aws.s3.bucket" desde application.properties
     // En nuestro caso: "mslpbucket"
@@ -144,6 +147,9 @@ public class InscripcionS3ServiceImpl implements InscripcionS3Service {
                         .build(),
                 RequestBody.fromBytes(resumen)  // El contenido del archivo como bytes
         );
+
+        // Enviar el resumen a la cola RabbitMQ para su persistencia en H2
+        productorService.enviarResumen(inscripcionId, new String(resumen, StandardCharsets.UTF_8));
     }
 
     /**

@@ -1,13 +1,14 @@
 package com.duoc.learningplatform.controller;
 
 import com.duoc.learningplatform.model.Inscripcion;
+import com.duoc.learningplatform.service.ProductorService;
 import com.duoc.learningplatform.service.contrato.InscripcionS3Service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Controlador REST que expone los endpoints para gestionar los resúmenes
@@ -37,6 +38,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class InscripcionS3Controller {
 
     private final InscripcionS3Service inscripcionS3Service;
+
+    private final ProductorService productorService;
 
     /**
      * Genera el resumen desde la BD y lo devuelve como archivo descargable.
@@ -160,5 +163,16 @@ public class InscripcionS3Controller {
     public ResponseEntity<String> borrarResumen(@PathVariable Long id) {
         inscripcionS3Service.borrarResumen(id);
         return ResponseEntity.ok("Resumen de inscripción #" + id + " borrado de S3");
+    }
+
+    @PostMapping("/{id}/enviar-cola")
+    public ResponseEntity<?> enviarResumenACola(@PathVariable Long id) {
+        try {
+            byte[] resumen = inscripcionS3Service.generarResumen(id);
+            productorService.enviarResumen(id, new String(resumen, StandardCharsets.UTF_8));
+            return ResponseEntity.ok("Resumen de inscripción #" + id + " enviado a la cola");
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(404).body(e.getMessage());
+        }
     }
 }
